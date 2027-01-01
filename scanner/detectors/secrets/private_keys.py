@@ -7,6 +7,7 @@ rated high only when key material follows it.
 import re
 from collections.abc import Iterator
 
+from scanner.core.fingerprint import fingerprint
 from scanner.core.models import Content, Finding
 from scanner.core.severity import Confidence, Severity
 
@@ -25,9 +26,11 @@ class PrivateKeyDetector:
         for number, line, following in _lines_with_context(content.text):
             for match in HEADER.finditer(line):
                 after = (line[match.end() :] + following)[:LOOKAHEAD]
-                has_key = bool(KEY_MATERIAL.search(after.split("-----END")[0]))
+                body = after.split("-----END")[0]
+                has_key = bool(KEY_MATERIAL.search(body))
                 yield Finding(
                     type="PRIVATE_KEY",
+                    fingerprint=fingerprint("PRIVATE_KEY", match.group() + body),
                     severity=Severity.CRITICAL if has_key else Severity.LOW,
                     confidence=Confidence.HIGH if has_key else Confidence.LOW,
                     path=content.path,

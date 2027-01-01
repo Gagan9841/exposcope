@@ -11,6 +11,7 @@ from pathlib import Path
 from scanner.core.reporter import to_json, to_text
 from scanner.core.scanner import extractor_for, scan
 from scanner.core.severity import Severity
+from scanner.core.suppression import IgnoreRules, load_ignore_file
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -27,9 +28,18 @@ def main(argv: list[str] | None = None) -> int:
         help="Allow URL targets on private and loopback addresses",
     )
     parser.add_argument("--output", default="exposcope-report.json")
+    parser.add_argument(
+        "--ignore", metavar="FILE", help="Rules for findings to leave out"
+    )
     args = parser.parse_args(argv)
 
-    result = scan(args.target, extractor_for(args.target, args.allow_private))
+    try:
+        ignore = load_ignore_file(args.ignore) if args.ignore else IgnoreRules()
+    except (OSError, ValueError) as exc:
+        parser.error(f"Cannot use ignore file: {exc}")
+
+    extractor = extractor_for(args.target, args.allow_private)
+    result = scan(args.target, extractor, ignore)
     try:
         Path(args.output).write_text(to_json(result), encoding="utf-8")
     except OSError as exc:

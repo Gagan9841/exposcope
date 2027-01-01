@@ -5,7 +5,9 @@ detector-specific matching logic.
 """
 
 from collections.abc import Iterable
+from dataclasses import replace
 
+from scanner.core.fingerprint import fingerprint
 from scanner.core.models import Content, Finding
 from scanner.interfaces.detector import Detector
 
@@ -25,7 +27,22 @@ class Engine:
             matches = list(detector.detect(content))
             if detector.generic:
                 matches = [
-                    m for m in matches if not any(_overlaps(m, f) for f in findings)
+                    m
+                    for m in matches
+                    # An endpoint is not a secret, so it hides nothing.
+                    if not any(f.endpoint is None and _overlaps(m, f) for f in findings)
                 ]
             findings.extend(matches)
-        return sorted(findings, key=lambda f: (f.line, f.start))
+        lines = content.text.splitlines()
+        return sorted(
+            (self._identify(f, lines) for f in findings),
+            key=lambda f: (f.line, f.start),
+        )
+
+    @staticmethod
+    def _identify(finding: Finding, lines: list[str]) -> Finding:
+        """Fingerprint the matched text, unless the detector already did."""
+        if finding.fingerprint:
+            return finding
+        value = finding.endpoint or lines[finding.line - 1][finding.start : finding.end]
+        return replace(finding, fingerprint=fingerprint(finding.type, value))

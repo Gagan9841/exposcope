@@ -8,6 +8,10 @@ To add a detector, write its module and list the class in DETECTORS.
 Nothing under core/ needs to change.
 """
 
+from scanner.detectors.endpoints.api_urls import ApiUrlDetector
+from scanner.detectors.endpoints.internal_hosts import InternalHostDetector
+from scanner.detectors.endpoints.websocket import WebSocketDetector
+from scanner.detectors.mobile.firebase import GoogleApiKeyDetector
 from scanner.detectors.secrets.aws import AwsDetector
 from scanner.detectors.secrets.generic import GenericSecretDetector
 from scanner.detectors.secrets.github import GitHubDetector
@@ -22,6 +26,10 @@ DETECTORS: tuple[type[Detector], ...] = (
     JwtDetector,
     PrivateKeyDetector,
     StripeDetector,
+    GoogleApiKeyDetector,
+    InternalHostDetector,
+    ApiUrlDetector,
+    WebSocketDetector,
     GenericSecretDetector,
 )
 
