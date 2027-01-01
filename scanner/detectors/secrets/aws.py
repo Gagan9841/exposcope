@@ -9,12 +9,13 @@ from collections.abc import Iterator
 
 from scanner.core.models import Content, Finding
 from scanner.core.severity import Confidence, Severity
-from scanner.interfaces.detector import Detector
 
 ACCESS_KEY_ID = re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")
 
 
-class AwsDetector(Detector):
+class AwsDetector:
+    generic = False
+
     def detect(self, content: Content) -> Iterator[Finding]:
         for number, line in enumerate(content.text.splitlines(), start=1):
             for match in ACCESS_KEY_ID.finditer(line):

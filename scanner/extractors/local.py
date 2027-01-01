@@ -4,26 +4,45 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from scanner.core.models import Content
-from scanner.extractors.sourcemaps import unpack_source_map
-from scanner.interfaces.extractor import ExtractionError, Extractor
+from scanner.extractors.sourcemaps import inline_source_maps, unpack_source_map
+from scanner.interfaces.extractor import ExtractionError
 
-EXTENSIONS = {".js", ".mjs", ".cjs", ".json", ".html", ".map"}
+EXTENSIONS = {
+    ".js",
+    ".mjs",
+    ".cjs",
+    ".json",
+    ".html",
+    ".map",
+    ".css",
+    ".xml",
+    ".txt",
+    ".yaml",
+    ".yml",
+}
 MAX_FILE_BYTES = 20 * 1024 * 1024
 
 
-class LocalExtractor(Extractor):
+class LocalExtractor:
     def __init__(self, max_file_bytes: int = MAX_FILE_BYTES):
         self.max_file_bytes = max_file_bytes
 
-    def extract(self, target: str, errors: list[str]) -> Iterator[Content]:
+    def extract(
+        self, target: str, errors: list[str], skipped: list[str]
+    ) -> Iterator[Content]:
         root = Path(target)
         if not root.is_dir():
             raise ExtractionError(f"Not a directory: {target}")
 
         for path in sorted(root.rglob("*")):
-            if path.suffix.lower() not in EXTENSIONS:
-                continue
             name = path.relative_to(root).as_posix()
+            supported = path.suffix.lower() in EXTENSIONS or path.name.startswith(
+                ".env"
+            )
+            if not supported:
+                if path.is_file():
+                    skipped.append(name)
+                continue
             # A symlink in an untrusted build could point anywhere on disk.
             if path.is_symlink():
                 errors.append(f"Skipped symlink: {name}")
@@ -45,3 +64,4 @@ class LocalExtractor(Extractor):
                 yield from unpack_source_map(content)
             else:
                 yield content
+                yield from inline_source_maps(content)

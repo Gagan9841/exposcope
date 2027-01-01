@@ -22,11 +22,29 @@ Early development. Interfaces and features may change.
 ```bash
 pip install -e ".[dev]"
 exposcope path/to/build
+exposcope https://example.com
+exposcope http://localhost:3000 --allow-private
 ```
 
-Only local build directories are supported so far, with AWS access key ID
-and generic secret detection. Exit codes: 0 no findings, 1 findings,
-2 incomplete scan or usage error.
+Detected: AWS access key IDs, GitHub tokens, Stripe secret keys, private keys,
+JWTs (including Supabase key roles), Google and Firebase API keys and generic
+secret assignments. Generic
+assignments must be quoted, so unquoted `.env` and YAML values are not found.
+
+For a URL, only that host is requested: the page, the assets it loads,
+lazy-loaded chunks and source maps. Assets on other hosts are listed as not
+scanned. Chunk names that are assembled at runtime (some Webpack builds) are
+not discovered, so scan the build directory too when you have it.
+
+Endpoints are listed too: internal, loopback and non-production hosts, public
+API URLs and WebSockets. Credentials, query strings and token-like path
+segments are removed from them.
+
+To silence a known false positive, copy its fingerprint from the report into a
+file and pass it with `--ignore FILE`. A line can also be `path:<glob>`.
+
+Exit codes: 0 nothing above info severity, 1 findings, 2 incomplete scan or
+usage error.
 
 ## Development
 

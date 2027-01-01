@@ -21,6 +21,9 @@ A detector contribution should include:
 - Severity and confidence rationale.
 - Remediation guidance.
 
+Register a new detector in `scanner/detectors/__init__.py`. Nothing under
+`scanner/core/` needs to change.
+
 ## Extractor contributions
 
 An extractor contribution should include:

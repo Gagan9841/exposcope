@@ -35,6 +35,9 @@ class Finding:
     end: int
     recommendation: str
     source_url: str | None = None
+    # Set by endpoint detectors only, with anything secret already removed.
+    endpoint: str | None = None
+    fingerprint: str = ""
 
 
 @dataclass
@@ -42,7 +45,10 @@ class ScanResult:
     target: str
     findings: list[Finding] = field(default_factory=list)
     files_scanned: int = 0
+    suppressed: int = 0
     errors: list[str] = field(default_factory=list)
+    # Deliberately not read, such as images. Does not make a scan incomplete.
+    skipped: list[str] = field(default_factory=list)
 
     @property
     def complete(self) -> bool:
