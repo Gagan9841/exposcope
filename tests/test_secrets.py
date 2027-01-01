@@ -6,6 +6,7 @@ redaction behavior, and unsupported or malformed inputs.
 Use synthetic test values only.
 """
 
+import base64
 import json
 
 import pytest
@@ -108,3 +109,73 @@ def test_skipped_files_make_the_scan_incomplete(tmp_path):
     assert result.findings == []
     assert len(result.errors) == 2
     assert not result.complete
+
+
+def jwt(**claims):
+    def part(data):
+        raw = json.dumps(data).encode()
+        return base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+    return f"{part({'alg': 'HS256'})}.{part(claims)}.{'s' * 20}"
+
+
+BODY = "a1B2c3D4e5" * 4
+PEM = "-----BEGIN " + "PRIVATE KEY-----"
+
+
+@pytest.mark.parametrize(
+    "token,kind,severity",
+    [
+        ("ghp_" + BODY, "GITHUB_TOKEN", "high"),
+        ("github_pat_" + BODY, "GITHUB_TOKEN", "high"),
+        ("sk_live_" + BODY, "STRIPE_LIVE_SECRET_KEY", "critical"),
+        ("rk_test_" + BODY, "STRIPE_TEST_SECRET_KEY", "low"),
+        (
+            jwt(role="service_role", iss="supabase"),
+            "SUPABASE_SERVICE_ROLE_KEY",
+            "critical",
+        ),
+        (jwt(role="anon", iss="supabase"), "SUPABASE_ANON_KEY", "info"),
+        (jwt(sub="1", exp=1), "EXPIRED_JWT", "low"),
+        (jwt(sub="1234567"), "JWT", "medium"),
+    ],
+)
+def test_token_formats(tmp_path, token, kind, severity):
+    # Assigned to a credential name to check the generic duplicate is dropped.
+    result = run(tmp_path, "a.js", f'apiKey:"{token}"')
+    assert [(f.type, f.severity.value) for f in result.findings] == [(kind, severity)]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        f"{PEM}\n{BODY}\n{BODY}\n",
+        f'const k="{PEM}\\n{BODY}\\n";',
+    ],
+)
+def test_private_key_with_material_is_critical(tmp_path, text):
+    (finding,) = run(tmp_path, "a.js", text).findings
+    assert (finding.type, finding.severity.value) == ("PRIVATE_KEY", "critical")
+    assert finding.line == 1
+
+
+def test_private_key_header_alone_is_low(tmp_path):
+    (finding,) = run(tmp_path, "a.js", f'if(s.startsWith("{PEM}"))parse(s)').findings
+    assert finding.severity.value == "low"
+
+
+def test_info_findings_do_not_fail_the_build(tmp_path):
+    (tmp_path / "a.js").write_text(f'k="{jwt(role="anon", iss="supabase")}"')
+    assert main([str(tmp_path), "--output", str(tmp_path / "r.out")]) == 0
+
+
+def test_unsupported_files_are_listed(tmp_path):
+    (tmp_path / "a.js").write_text("1")
+    (tmp_path / "logo.png").write_bytes(b"x")
+    (tmp_path / ".env.production").write_text(f"KEY={KEY_1}")
+
+    result = scan(str(tmp_path))
+
+    assert result.skipped == ["logo.png"]
+    assert [f.path for f in result.findings] == [".env.production"]
+    assert result.complete

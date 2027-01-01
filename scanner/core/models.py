@@ -43,6 +43,8 @@ class ScanResult:
     findings: list[Finding] = field(default_factory=list)
     files_scanned: int = 0
     errors: list[str] = field(default_factory=list)
+    # Deliberately not read, such as images. Does not make a scan incomplete.
+    skipped: list[str] = field(default_factory=list)
 
     @property
     def complete(self) -> bool:

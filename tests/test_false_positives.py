@@ -10,6 +10,7 @@ Add a regression test whenever a false positive is fixed.
 import pytest
 
 from scanner.core.models import Content
+from scanner.core.scanner import scan
 from scanner.detectors.secrets.aws import AwsDetector
 from scanner.detectors.secrets.generic import GenericSecretDetector
 
@@ -37,3 +38,18 @@ def test_not_a_generic_secret(text):
 def test_aws_documentation_key_is_ignored():
     text = "AKIA" + "IOSFODNN7EXAMPLE"
     assert list(AwsDetector().detect(Content("a.js", text))) == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "pk_live_" + "a1B2c3D4e5" * 3,
+        "sk_test_" + "x" * 24,
+        "ghp_" + "x" * 36,
+        "eyJ" + "a" * 20 + "." + "b" * 20 + "." + "c" * 20,
+        'apiKey: "pk_live_' + "a1B2c3D4e5" * 3 + '"',
+    ],
+)
+def test_public_or_fake_tokens_are_ignored(tmp_path, text):
+    (tmp_path / "a.js").write_text(text)
+    assert scan(str(tmp_path)).findings == []

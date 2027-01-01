@@ -11,7 +11,6 @@ from collections.abc import Iterator
 
 from scanner.core.models import Content, Finding
 from scanner.core.severity import Confidence, Severity
-from scanner.interfaces.detector import Detector
 
 # The optional backslash matches quotes inside an escaped string, such as
 # JSON.parse("{\"apiKey\":\"...\"}"). A name is only tried from its start and is
@@ -37,6 +36,7 @@ PLACEHOLDER = re.compile(
     |^(?:current|new)-password$
     |^(.)\1+$          # xxxxxxxx, ********
     |^<.*>$|^\$|^%.*%$
+    |^(?:pk_(?:live|test)|sb_publishable)_  # public by design
     |^https?://[^@]*$  # a URL without embedded credentials
     |^(?:/[a-z0-9_-]+)+/?$  # a route""",
     re.IGNORECASE | re.VERBOSE,
@@ -53,9 +53,7 @@ def _looks_random(value: str) -> bool:
         for pattern in (r"[a-z]", r"[A-Z]", r"\d", r"[^A-Za-z0-9]")
     )
     total = len(value)
-    entropy = -sum(
-        n / total * math.log2(n / total) for n in Counter(value).values()
-    )
+    entropy = -sum(n / total * math.log2(n / total) for n in Counter(value).values())
     return classes >= 2 and entropy >= 3.0
 
 
@@ -64,7 +62,7 @@ def _is_noise(name: str, keyword: str, value: str) -> bool:
     return _normalize(value) in labels or bool(PLACEHOLDER.search(value))
 
 
-class GenericSecretDetector(Detector):
+class GenericSecretDetector:
     generic = True
 
     def detect(self, content: Content) -> Iterator[Finding]:
