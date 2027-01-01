@@ -4,10 +4,13 @@ Keep target handling and high-level orchestration here.
 Do not implement individual detection patterns in this module.
 """
 
+from pathlib import Path
+
 from scanner.core.engine import Engine
 from scanner.core.models import ScanResult
 from scanner.core.suppression import IgnoreRules
 from scanner.detectors import default_detectors
+from scanner.extractors.apk import ApkExtractor
 from scanner.extractors.local import LocalExtractor
 from scanner.extractors.web import WebExtractor
 from scanner.interfaces.extractor import ExtractionError, Extractor
@@ -16,6 +19,8 @@ from scanner.interfaces.extractor import ExtractionError, Extractor
 def extractor_for(target: str, allow_private: bool = False) -> Extractor:
     if target.lower().startswith(("http://", "https://")):
         return WebExtractor(allow_private=allow_private)
+    if Path(target).suffix.lower() in (".apk", ".aab") and Path(target).is_file():
+        return ApkExtractor()
     return LocalExtractor()
 
 

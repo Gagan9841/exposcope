@@ -21,7 +21,14 @@ URL = re.compile(
 INTERNAL_SUFFIXES = (".local", ".internal", ".corp", ".lan", ".intranet", ".home.arpa")
 NON_PRODUCTION = {"dev", "staging", "stage", "qa", "uat", "test", "preprod"}
 # Documentation and XML namespace hosts.
-IGNORED_HOSTS = ("example.com", "example.org", "example.net", "w3.org")
+IGNORED_HOSTS = (
+    "example.com",
+    "example.org",
+    "example.net",
+    "w3.org",
+    "schemas.android.com",
+    "ns.adobe.com",
+)
 
 
 @dataclass(frozen=True)

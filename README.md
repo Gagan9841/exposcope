@@ -22,6 +22,7 @@ Early development. Interfaces and features may change.
 ```bash
 pip install -e ".[dev]"
 exposcope path/to/build
+exposcope app-release.apk
 exposcope https://example.com
 exposcope http://localhost:3000 --allow-private
 ```
@@ -30,6 +31,12 @@ Detected: AWS access key IDs, GitHub tokens, Stripe secret keys, private keys,
 JWTs (including Supabase key roles), Google and Firebase API keys and generic
 secret assignments. Generic
 assignments must be quoted, so unquoted `.env` and YAML values are not found.
+
+For an APK or AAB, the DEX files, resources, manifest, native libraries (one
+CPU type) and assets are read. Compiled code keeps values but not the names
+they were assigned to, so there only recognizable formats and URLs are found,
+not generic secret assignments. The line number of a binary file is a position
+in its list of strings.
 
 For a URL, only that host is requested: the page, the assets it loads,
 lazy-loaded chunks and source maps. Assets on other hosts are listed as not

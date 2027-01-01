@@ -17,10 +17,11 @@ from scanner.core.suppression import IgnoreRules, load_ignore_file
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="exposcope",
-        description="Scan a build directory or URL for exposed secrets.",
+        description="Scan a build directory, URL, APK or AAB for exposed secrets.",
     )
     parser.add_argument(
-        "target", help="Build directory, or a URL you are authorized to scan"
+        "target",
+        help="Build directory, APK, AAB, or a URL you are authorized to scan",
     )
     parser.add_argument(
         "--allow-private",

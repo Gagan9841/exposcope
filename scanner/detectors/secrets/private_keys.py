@@ -26,7 +26,8 @@ class PrivateKeyDetector:
         for number, line, following in _lines_with_context(content.text):
             for match in HEADER.finditer(line):
                 after = (line[match.end() :] + following)[:LOOKAHEAD]
-                body = after.split("-----END")[0]
+                # A NUL marks the end of a string taken from a binary file.
+                body = after.split("-----END")[0].split("\0")[0]
                 has_key = bool(KEY_MATERIAL.search(body))
                 yield Finding(
                     type="PRIVATE_KEY",
